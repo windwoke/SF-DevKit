@@ -33,7 +33,7 @@ function IconReveal() {
 export function WorkingDirBar() {
   const { t } = useTranslation();
   const { workingDir, setWorkingDir } = useDeployStore();
-  const { lastRetrieveAt } = useWorkspaceStore();
+  const { lastRetrieveDir, lastRetrieveAt } = useWorkspaceStore();
 
   const selectDir = async () => {
     const dir = await tauriApi.pickProjectDirectory();
@@ -48,7 +48,7 @@ export function WorkingDirBar() {
     <div className="deployer-working-bar">
       <div className="deployer-working-field">
         <label>{t("deployer.workingDir")}</label>
-        {lastRetrieveAt && (
+        {lastRetrieveAt && workingDir === lastRetrieveDir && (
           <span className="deployer-working-hint">
             {t("deployer.fromMetadataBrowser", { time: formatRelTime(lastRetrieveAt, t) })}
           </span>

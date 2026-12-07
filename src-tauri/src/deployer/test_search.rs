@@ -1,5 +1,3 @@
-use std::path::Path;
-
 use sqlx::SqlitePool;
 
 use super::models::ApexClassMeta;
@@ -29,53 +27,21 @@ pub async fn search_apex_test_classes(
 }
 
 /// Scan the working directory for Apex test classes.
-/// Uses the shared `is_apex_test_class` body detection.
+/// Delegates to the shared `apex_test::discovery::scan_directory` so hidden
+/// directories, deep SFDX layouts, and `@isTest`/`testMethod` detection stay
+/// consistent across Deployer and Apex Test Runner.
 pub fn scan_local_test_classes(working_dir: &str) -> Vec<ApexClassMeta> {
-    let root = Path::new(working_dir);
-    if !root.is_dir() {
+    let Ok(scan) = crate::apex_test::discovery::scan_directory(working_dir) else {
         return vec![];
-    }
-
-    let mut classes: Vec<ApexClassMeta> = Vec::new();
-    let mut seen = std::collections::HashSet::new();
-
-    fn walk(
-        dir: &Path,
-        depth: u32,
-        classes: &mut Vec<ApexClassMeta>,
-        seen: &mut std::collections::HashSet<String>,
-    ) {
-        if depth > 6 {
-            return;
-        }
-        let entries = match std::fs::read_dir(dir) {
-            Ok(e) => e,
-            Err(_) => return,
-        };
-        for entry in entries.filter_map(|e| e.ok()) {
-            let path = entry.path();
-            if path.is_dir() {
-                walk(&path, depth + 1, classes, seen);
-            } else if path.extension().and_then(|s| s.to_str()) == Some("cls") {
-                let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
-                if seen.contains(stem) {
-                    continue;
-                }
-                let is_test = std::fs::read_to_string(&path)
-                    .map(|body| crate::apex_test::discovery::is_apex_test_class(&body))
-                    .unwrap_or(false);
-                if is_test {
-                    seen.insert(stem.to_string());
-                    classes.push(ApexClassMeta {
-                        id: String::new(),
-                        name: stem.to_string(),
-                    });
-                }
-            }
-        }
-    }
-
-    walk(root, 0, &mut classes, &mut seen);
+    };
+    let mut classes: Vec<ApexClassMeta> = scan
+        .test_classes
+        .into_iter()
+        .map(|c| ApexClassMeta {
+            id: c.id.unwrap_or_default(),
+            name: c.name,
+        })
+        .collect();
     classes.sort_by(|a, b| a.name.cmp(&b.name));
     classes
 }

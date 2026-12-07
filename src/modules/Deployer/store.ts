@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { dedupeTestClasses } from "./testClassSync";
 
 export type DeployMode = "deploy" | "validate_and_deploy" | "validate_only";
 export type TestLevel = "default" | "no_test_run" | "run_local_tests" | "run_specified_tests";
@@ -31,6 +32,9 @@ export interface DeployResult {
 
 interface DeployStore {
   workingDir: string | null;
+  sourceRevision: number;
+  lastScannedSourceKey: string | null;
+  lastScannedTestClasses: string[] | null;
   referenceDir: string | null;
   targetOrgId: string | null;
 
@@ -48,6 +52,13 @@ interface DeployStore {
   setConfig: (patch: Partial<DeployConfig>) => void;
   addTestClass: (cls: string) => void;
   removeTestClass: (cls: string) => void;
+  setTestClasses: (classes: string[]) => void;
+  clearTestClasses: () => void;
+  markLocalScan: (
+    sourceKey: string,
+    scannedClasses: string[],
+    nextTestClasses: string[],
+  ) => void;
   setIsDeploying: (v: boolean) => void;
   setIsDiffRetrieving: (v: boolean) => void;
   appendLog: (line: string) => void;
@@ -59,6 +70,9 @@ interface DeployStore {
 
 export const useDeployStore = create<DeployStore>((set) => ({
   workingDir: null,
+  sourceRevision: 0,
+  lastScannedSourceKey: null,
+  lastScannedTestClasses: null,
   referenceDir: null,
   targetOrgId: null,
   config: {
@@ -72,7 +86,18 @@ export const useDeployStore = create<DeployStore>((set) => ({
   lastDeployResult: null,
   logView: "formatted",
 
-  setWorkingDir: (dir) => set({ workingDir: dir }),
+  setWorkingDir: (dir) =>
+    set((s) => ({
+      workingDir: dir,
+      sourceRevision: s.sourceRevision + 1,
+      lastScannedSourceKey: null,
+      lastScannedTestClasses: null,
+      referenceDir: dir !== s.workingDir ? null : s.referenceDir,
+      config: {
+        ...s.config,
+        testClasses: [],
+      },
+    })),
   setReferenceDir: (dir) => set({ referenceDir: dir }),
   setTargetOrgId: (id) => set({ targetOrgId: id }),
 
@@ -80,20 +105,50 @@ export const useDeployStore = create<DeployStore>((set) => ({
     set((s) => ({ config: { ...s.config, ...patch } })),
 
   addTestClass: (cls) =>
-    set((s) => ({
-      config: {
-        ...s.config,
-        testClasses: s.config.testClasses.includes(cls)
-          ? s.config.testClasses
-          : [...s.config.testClasses, cls],
-      },
-    })),
+    set((s) => {
+      const trimmed = cls.trim();
+      if (!trimmed || s.config.testClasses.includes(trimmed)) {
+        return s;
+      }
+      return {
+        config: {
+          ...s.config,
+          testClasses: [...s.config.testClasses, trimmed],
+        },
+      };
+    }),
 
   removeTestClass: (cls) =>
     set((s) => ({
       config: {
         ...s.config,
         testClasses: s.config.testClasses.filter((c) => c !== cls),
+      },
+    })),
+
+  setTestClasses: (classes) =>
+    set((s) => ({
+      config: {
+        ...s.config,
+        testClasses: dedupeTestClasses(classes),
+      },
+    })),
+
+  clearTestClasses: () =>
+    set((s) => ({
+      config: {
+        ...s.config,
+        testClasses: [],
+      },
+    })),
+
+  markLocalScan: (sourceKey, scannedClasses, nextTestClasses) =>
+    set((s) => ({
+      lastScannedSourceKey: sourceKey,
+      lastScannedTestClasses: dedupeTestClasses(scannedClasses),
+      config: {
+        ...s.config,
+        testClasses: dedupeTestClasses(nextTestClasses),
       },
     })),
 

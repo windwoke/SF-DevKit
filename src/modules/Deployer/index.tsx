@@ -46,7 +46,7 @@ export function Deployer() {
     if (lastRetrieveDir) {
       setWorkingDir(lastRetrieveDir);
     }
-  }, [lastRetrieveAt]);
+  }, [lastRetrieveDir, lastRetrieveAt]);
 
   // Default target org = current org
   useEffect(() => {

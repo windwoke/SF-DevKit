@@ -947,7 +947,11 @@
     "confirmValidate": "确定要验证吗？",
     "confirmQuickDeploy": "确定要快速部署吗？",
     "confirmOk": "确认",
-    "testOnlyFilter": "仅 @isTest 测试类"
+    "testOnlyFilter": "仅 @isTest 测试类",
+    "testClassesSelected": "已选 {{count}} 个测试类",
+    "rescanTests": "重新扫描",
+    "rescanningTests": "扫描中…",
+    "clearTests": "清空"
   },
   "settings": {
     "appearance": "外观",

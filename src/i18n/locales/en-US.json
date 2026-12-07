@@ -951,7 +951,11 @@
     "confirmValidate": "Are you sure you want to validate?",
     "confirmQuickDeploy": "Are you sure you want to quick deploy?",
     "confirmOk": "Confirm",
-    "testOnlyFilter": "Only @isTest classes"
+    "testOnlyFilter": "Only @isTest classes",
+    "testClassesSelected": "{{count}} test class(es) selected",
+    "rescanTests": "Rescan",
+    "rescanningTests": "Scanning…",
+    "clearTests": "Clear"
   },
   "settings": {
     "appearance": "Appearance",
